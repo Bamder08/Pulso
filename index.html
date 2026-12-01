@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pulso — Panel de campañas</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F5F9;--card:#fff;--ink:#141B2D;--muted:#5d6779;--line:#dfe4ee;--a:#4F46E5;--up:#0E8A5F;--down:#C93A3A;--soft:#E8E9FD;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1020;--card:#151b30;--ink:#eef1fa;--muted:#9aa5bf;--line:#26304d;--a:#8b86ff;--up:#3fd29b;--down:#ff7a7a;--soft:#232a52}}
+:root[data-theme="dark"]{--bg:#0c1020;--card:#151b30;--ink:#eef1fa;--muted:#9aa5bf;--line:#26304d;--a:#8b86ff;--up:#3fd29b;--down:#ff7a7a;--soft:#232a52}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:24px 20px 40px}
+header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;margin-bottom:22px}
+h1{margin:0;font-size:clamp(26px,5vw,38px);font-weight:800;letter-spacing:-.02em}
+header p{margin:4px 0 0;color:var(--muted)}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:2px}
+.seg button{border:0;background:none;color:var(--muted);font:inherit;font-weight:500;padding:8px 14px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--a);color:#fff}
+button:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.ctl{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.kpi span{color:var(--muted);font-size:14px}
+.kpi b{display:block;font-size:30px;font-weight:800;margin:4px 0}
+.kpi i{font-style:normal;font-size:14px;font-weight:500}
+.up{color:var(--up)}.down{color:var(--down)}
+.chart h2{font-size:18px;margin:0 0 4px}
+.chart p{margin:0 0 10px;color:var(--muted);font-size:14px}
+svg{width:100%;height:auto;display:block;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:8px;font-size:13px;opacity:0;transform:translate(-50%,-120%);white-space:nowrap}
+.rel{position:relative}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:6px}
+th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500;font-size:14px}
+td:last-child,th:last-child{text-align:right}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;min-width:80px}
+.bar div{height:100%;background:var(--a)}
+.grid2{display:grid;grid-template-columns:1fr;gap:14px}
+footer{margin-top:22px;color:var(--muted);font-size:13px}
+@media(max-width:760px){.kpis{grid-template-columns:1fr 1fr}.kpi b{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div><h1>Pulso</h1><p>Panel de campañas de marketing digital</p></div>
+<div class="seg" id="range" role="group" aria-label="Periodo"></div>
+</header>
+<div class="ctl"><div class="seg" id="chan" role="group" aria-label="Canal"></div></div>
+<div class="kpis" id="kpis"></div>
+<div class="card chart rel">
+<h2 id="ct">Clics por día</h2><p id="cs"></p>
+<svg id="svg" viewBox="0 0 800 260" role="img" aria-label="Gráfico de clics por día"></svg>
+<div class="tip" id="tip"></div>
+</div>
+<div class="card" style="margin-top:14px">
+<h2 style="font-size:18px;margin:0">Campañas activas</h2>
+<table><thead><tr><th>Campaña</th><th>Avance</th><th>ROAS</th></tr></thead><tbody id="tb"></tbody></table>
+</div>
+<footer>Datos de ejemplo · Proyecto de demostración desarrollado por Ethan Martínez</footer>
+</div>
+<script>
+const CH={Todos:{m:1,s:7},Instagram:{m:.45,s:3},Google:{m:.35,s:11},TikTok:{m:.2,s:5}};
+const RG=[7,30,90];let ch='Todos',rg=30;
+const rnd=(s,i)=>{const x=Math.sin(s*97+i*12.9898)*43758.5453;return x-Math.floor(x)};
+const data=(c,n)=>Array.from({length:n},(_,i)=>Math.round((900+420*Math.sin(i/4.2)+i*7+rnd(CH[c].s,i)*260)*CH[c].m));
+const fmt=n=>n.toLocaleString('es-CO');
+function mk(id,items,cur,fn){const e=document.getElementById(id);e.innerHTML='';
+items.forEach(v=>{const b=document.createElement('button');b.textContent=typeof v==='number'?v+' días':v;
+b.setAttribute('aria-pressed',v===cur);b.onclick=()=>fn(v);e.appendChild(b)})}
+function draw(){
+const d=data(ch,rg),prev=data(ch,rg*2).slice(0,rg).map((v,i)=>Math.round(v*.9));
+const sum=a=>a.reduce((x,y)=>x+y,0),cl=sum(d),pc=sum(prev);
+const imp=cl*38,ctr=cl/imp*100,cpc=.42+CH[ch].s*.01,conv=Math.round(cl*.037);
+const dl=(a,b)=>((a-b)/b*100);const K=[
+['Clics',fmt(cl),dl(cl,pc)],['Impresiones',fmt(imp),dl(cl,pc)+1.4],['Conversiones',fmt(conv),dl(cl,pc)+2.2],['Costo por clic','$'+cpc.toFixed(2),-3.1]];
+document.getElementById('kpis').innerHTML=K.map(k=>'<div class="card kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b><i class="'+(k[2]>=0?'up':'down')+'">'+(k[2]>=0?'▲ ':'▼ ')+Math.abs(k[2]).toFixed(1)+'% vs. periodo anterior</i></div>').join('');
+document.getElementById('ct').textContent='Clics por día · '+ch;
+document.getElementById('cs').textContent='Últimos '+rg+' días. Pasa el cursor o toca el gráfico para ver cada día.';
+const W=800,H=260,P=34,mx=Math.max(...d)*1.1,x=i=>P+i*(W-P*2)/(d.length-1),y=v=>H-P-v/mx*(H-P*2);
+let g='';for(let t=0;t<=4;t++){const yy=H-P-t/4*(H-P*2);g+='<line x1="'+P+'" x2="'+(W-P)+'" y1="'+yy+'" y2="'+yy+'" stroke="var(--line)"/><text x="0" y="'+(yy+4)+'" font-size="12" fill="var(--muted)">'+Math.round(mx*t/4/100)/10+'k</text>'}
+const pts=d.map((v,i)=>x(i)+','+y(v)).join(' ');
+g+='<polygon points="'+P+','+(H-P)+' '+pts+' '+x(d.length-1)+','+(H-P)+'" fill="var(--a)" opacity=".12"/><polyline points="'+pts+'" fill="none" stroke="var(--a)" stroke-width="3" stroke-linejoin="round"/>';
+g+='<circle id="dot" r="6" fill="var(--a)" stroke="var(--card)" stroke-width="3" opacity="0"/><rect id="hit" x="0" y="0" width="'+W+'" height="'+H+'" fill="transparent"/>';
+const s=document.getElementById('svg');s.innerHTML=g;
+const hit=document.getElementById('hit'),dot=document.getElementById('dot'),tip=document.getElementById('tip');
+const mv=ev=>{const r=s.getBoundingClientRect(),c=(ev.touches?ev.touches[0].clientX:ev.clientX)-r.left;
+const i=Math.max(0,Math.min(d.length-1,Math.round((c/r.width*W-P)/((W-P*2)/(d.length-1)))));
+dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(d[i]));dot.setAttribute('opacity',1);
+const h=s.parentElement.getBoundingClientRect();tip.style.left=(r.left-h.left+x(i)/W*r.width)+'px';tip.style.top=(r.top-h.top+y(d[i])/H*r.height)+'px';
+tip.style.opacity=1;tip.textContent='Hace '+(d.length-1-i)+' d: '+fmt(d[i])+' clics'};
+hit.onmousemove=mv;hit.ontouchmove=mv;hit.ontouchstart=mv;hit.onmouseleave=()=>{dot.setAttribute('opacity',0);tip.style.opacity=0};
+const C=[['Lanzamiento verano',82,4.8],['Remarketing carrito',64,6.1],['Reels de producto',47,3.2],['Búsqueda de marca',91,7.4]];
+document.getElementById('tb').innerHTML=C.map(c=>'<tr><td>'+c[0]+'</td><td><div class="bar"><div style="width:'+c[1]+'%"></div></div></td><td>'+(c[2]*CH[ch].m+c[2]*(1-CH[ch].m)*.6).toFixed(1)+'x</td></tr>').join('');
+mk('range',RG,rg,v=>{rg=v;draw()});mk('chan',Object.keys(CH),ch,v=>{ch=v;draw()});
+}
+draw();
+</script>
+</body>
+</html>
